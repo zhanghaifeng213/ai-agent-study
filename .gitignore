@@ -1,0 +1,29 @@
+﻿# Secrets / 本地环境
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# uv
+# (保留 uv.lock,它是可复现构建的关键)
+
+# IDE / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 工作产物
+work/output/
+*.log
