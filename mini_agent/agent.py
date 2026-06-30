@@ -23,9 +23,11 @@ from openai import OpenAI
 
 try:
     from mini_agent.memory import compress_messages, total_tokens
+    from mini_agent.planner import make_plan, plan_to_text
     from mini_agent.tools import TOOL_FUNCTIONS, TOOL_SCHEMAS, execute_tool
 except ImportError:
     from memory import compress_messages, total_tokens
+    from planner import make_plan, plan_to_text
     from tools import TOOL_FUNCTIONS, TOOL_SCHEMAS, execute_tool
 
 BASE_URL = "https://open.bigmodel.cn/api/paas/v4"
@@ -60,10 +62,27 @@ def run_agent(
     user_text: str,
     *,
     dry_run: bool = False,
+    use_plan: bool = False,
     max_context_tokens: int = DEFAULT_MAX_CONTEXT_TOKENS,
 ) -> None:
-    """执行一次最小 agent loop。支持 --dry-run 仅验证工具分发与消息闭环。"""
-    messages = ensure_messages(user_text)
+    """执行一次最小 agent loop。
+
+    --dry-run 仅验证工具分发与消息闭环;--use-plan 开启规划,
+    执行前先用一次模型调用拆步骤,把计划注入 system prompt 再跑 loop。
+    """
+    system_content = SYSTEM_PROMPT
+    if use_plan:
+        print("=== 规划阶段:拆解任务 ===")
+        steps = make_plan(client, user_text)
+        for i, step in enumerate(steps, 1):
+            print(f"  {i}. {step}")
+        system_content = SYSTEM_PROMPT + plan_to_text(steps)
+        print("=== 进入执行阶段 ===")
+
+    messages = [
+        {"role": "system", "content": system_content},
+        {"role": "user", "content": user_text},
+    ]
 
     for turn in range(1, MAX_TURNS + 1):
         if dry_run:
@@ -122,15 +141,18 @@ def main() -> None:
 
     args = sys.argv[1:]
     dry_run = False
+    use_plan = False
     max_context_tokens = DEFAULT_MAX_CONTEXT_TOKENS
 
-    # 简单解析:--dry-run 与 --max-context-tokens N
+    # 简单解析:--dry-run / --plan / --max-context-tokens N
     parsed: list[str] = []
     i = 0
     while i < len(args):
         a = args[i]
         if a == "--dry-run":
             dry_run = True
+        elif a == "--plan":
+            use_plan = True
         elif a == "--max-context-tokens":
             i += 1
             max_context_tokens = int(args[i])
@@ -151,7 +173,7 @@ def main() -> None:
         return
 
     client = make_client()
-    run_agent(client, user_text, max_context_tokens=max_context_tokens)
+    run_agent(client, user_text, use_plan=use_plan, max_context_tokens=max_context_tokens)
 
 
 if __name__ == "__main__":

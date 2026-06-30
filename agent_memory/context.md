@@ -9,10 +9,11 @@
 ## 项目结构
 
 - lessons/       第1级:API + 单步 tool calling
-- mini_agent/    第2~3级:agent loop + 会话内记忆管理(当前核心)
-  - agent.py     最小 agent loop,每轮调模型前压缩上下文
+- mini_agent/    第2~3级:agent loop + 记忆 + 规划(当前核心)
+  - agent.py     agent loop;支持 --dry-run/--plan/--max-context-tokens
   - tools.py     沙箱文件读写/列目录工具
-  - memory.py    第3级记忆:token 估算 + 滑动窗口压缩
+  - memory.py    token 估算 + 滑动窗口压缩(会话内记忆)
+  - planner.py   规划:一次 LLM 调用拆步骤,JSON object 模式
 - agent_memory/  学习笔记与任务状态
 - work/          实验、笔记、临时文件
 
@@ -22,10 +23,17 @@
 - 默认模型: glm-4-flash
 - 默认执行方式: `uv run`
 - API key 从 `.env` 读取 `ZHIPU_API_KEY`,不提交真实 key
-- memory.py 压缩规则:保留 system 全部 + 最近 keep_recent 个原子单元
-  (assistant(tool_calls)+其 tool 结果不可拆分),超预算从最旧非 system 消息丢弃;
-  丢失 user 起点时补占位 user,保证对话结构合法。
+- memory.py:保留 system 全部 + 最近 keep_recent 个原子单元
+  (assistant(tool_calls)+其 tool 结果不可拆分),超预算丢弃旧消息;
+  丢失 user 起点时补占位 user 保证结构合法。
+- planner.py:用 response_format=json_object 产出 {"steps":[...]},
+  不走 tool calling(规划是"产出思考"而非"触发动作")。
 
 ## 外部依赖
 
 - 智谱 GLM API key(用户自申,放 `.env`)
+
+## 长期目标(用户)
+
+- 做"基于大语言模型的自然语言驱动三维动画交互系统"demo
+- agent 内核(本项目)是其后端大脑;另需补 FastAPI 接口层 + Three.js 前端
