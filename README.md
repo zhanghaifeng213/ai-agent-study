@@ -46,11 +46,13 @@ agent 自主连续调用工具完成任务。
 
 ```bash
 uv run mini_agent/agent.py
+uv run mini_agent/agent.py --plan "先列目录再总结 README"
+uv run mini_agent/agent.py --reflect "读取一个不存在的文件,然后尝试自行修正"
 ```
 
 ### 第 3~5 级(后续迭代)
 
-- 第 3 级:记忆 / 规划 / 反思 / RAG
+- 第 3 级:记忆 / 规划 / 反思 / RAG(当前已实现会话内记忆、规划、最小反思)
 - 第 4 级:用框架(OpenAI Agents SDK / LangGraph)重写
 - 第 5 级:做一个你自己会真实使用的 agent
 

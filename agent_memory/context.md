@@ -14,6 +14,7 @@
   - tools.py     沙箱文件读写/列目录工具
   - memory.py    token 估算 + 滑动窗口压缩(会话内记忆)
   - planner.py   规划:一次 LLM 调用拆步骤,JSON object 模式
+  - reflector.py 反思:识别工具失败,给下一轮追加失败分析/修正提示
 - agent_memory/  学习笔记与任务状态
 - work/          实验、笔记、临时文件
 
@@ -28,6 +29,9 @@
   丢失 user 起点时补占位 user 保证结构合法。
 - planner.py:用 response_format=json_object 产出 {"steps":[...]},
   不走 tool calling(规划是"产出思考"而非"触发动作")。
+- reflector.py:不做复杂状态机,只在 `--reflect` 开启时识别工具失败
+  (文件/目录不存在、拒绝访问、未知工具、参数解析错误等),然后追加 user
+  反思提示,要求模型分析原因、调整参数或说明限制。
 
 ## 外部依赖
 

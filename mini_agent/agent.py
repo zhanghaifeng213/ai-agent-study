@@ -2,13 +2,16 @@
 
 把 mini_agent/tools.py 提供的工具接入 OpenAI 风格的 tool calling,实现:
 用户问题 -> 模型决策 -> 本地执行工具 -> 结果回填 -> 模型继续,直到完成。
-第 3 级新增:每轮调用模型前用 mini_agent/memory.py 压缩上下文,
-避免多轮工具调用后 messages 无限增长撞上模型上下文窗口。
+第 3 级新增:
+- memory.py:每轮调用模型前压缩上下文,避免 messages 无限增长;
+- planner.py:执行前拆步骤并注入 system prompt;
+- reflector.py:工具失败后追加反思提示,引导下一轮修正。
 
 跑法(按项目约定使用 uv):
     uv run mini_agent/agent.py "列出项目根目录并读取 README.md 的前 5 行"
     uv run mini_agent/agent.py
     uv run mini_agent/agent.py --dry-run "测试 tool 分发"
+    uv run mini_agent/agent.py --reflect "读取不存在的文件并自行修正"
     uv run mini_agent/agent.py --max-context-tokens 800 "..."
 """
 from __future__ import annotations
@@ -24,10 +27,12 @@ from openai import OpenAI
 try:
     from mini_agent.memory import compress_messages, total_tokens
     from mini_agent.planner import make_plan, plan_to_text
+    from mini_agent.reflector import build_reflection_prompt, is_tool_failure
     from mini_agent.tools import TOOL_FUNCTIONS, TOOL_SCHEMAS, execute_tool
 except ImportError:
     from memory import compress_messages, total_tokens
     from planner import make_plan, plan_to_text
+    from reflector import build_reflection_prompt, is_tool_failure
     from tools import TOOL_FUNCTIONS, TOOL_SCHEMAS, execute_tool
 
 BASE_URL = "https://open.bigmodel.cn/api/paas/v4"
@@ -63,12 +68,14 @@ def run_agent(
     *,
     dry_run: bool = False,
     use_plan: bool = False,
+    use_reflect: bool = False,
     max_context_tokens: int = DEFAULT_MAX_CONTEXT_TOKENS,
 ) -> None:
     """执行一次最小 agent loop。
 
     --dry-run 仅验证工具分发与消息闭环;--use-plan 开启规划,
     执行前先用一次模型调用拆步骤,把计划注入 system prompt 再跑 loop。
+    --use-reflect 开启最小反思:工具失败后追加反思提示,引导模型修正重试。
     """
     system_content = SYSTEM_PROMPT
     if use_plan:
@@ -114,17 +121,35 @@ def run_agent(
             print(msg_dict.get("content") or "(模型未返回文本)")
             return
 
+        failed_tool_results: list[dict[str, Any]] = []
         for call in tool_calls:
             name = call["function"]["name"]
-            args = json.loads(call["function"]["arguments"] or "{}")
+            raw_args = call["function"].get("arguments") or "{}"
+            try:
+                args = json.loads(raw_args)
+            except json.JSONDecodeError as e:
+                args = {"_raw_arguments": raw_args}
+                result = f"工具 {name} 参数解析出错: {e}"
+            else:
+                result = execute_tool(name, args)
             print(f">> 第 {turn} 轮工具调用: {name}({args})")
-            result = execute_tool(name, args)
             print(f"<< 工具结果: {result}")
             messages.append({
                 "role": "tool",
                 "tool_call_id": call["id"],
                 "content": result,
             })
+            if use_reflect and is_tool_failure(result):
+                failed_tool_results.append({
+                    "name": name,
+                    "arguments": args,
+                    "result": result,
+                })
+
+        if failed_tool_results:
+            reflection_prompt = build_reflection_prompt(failed_tool_results)
+            print(".. 反思提示:检测到工具失败,已要求模型下一轮先分析原因再修正。")
+            messages.append({"role": "user", "content": reflection_prompt})
 
     if dry_run:
         print("\n=== dry-run 验证结果 ===")
@@ -142,9 +167,10 @@ def main() -> None:
     args = sys.argv[1:]
     dry_run = False
     use_plan = False
+    use_reflect = False
     max_context_tokens = DEFAULT_MAX_CONTEXT_TOKENS
 
-    # 简单解析:--dry-run / --plan / --max-context-tokens N
+    # 简单解析:--dry-run / --plan / --reflect / --max-context-tokens N
     parsed: list[str] = []
     i = 0
     while i < len(args):
@@ -153,6 +179,8 @@ def main() -> None:
             dry_run = True
         elif a == "--plan":
             use_plan = True
+        elif a == "--reflect":
+            use_reflect = True
         elif a == "--max-context-tokens":
             i += 1
             max_context_tokens = int(args[i])
@@ -169,11 +197,17 @@ def main() -> None:
     )
 
     if dry_run:
-        run_agent(client=None, user_text=user_text, dry_run=True)
+        run_agent(client=None, user_text=user_text, dry_run=True, use_reflect=use_reflect)
         return
 
     client = make_client()
-    run_agent(client, user_text, use_plan=use_plan, max_context_tokens=max_context_tokens)
+    run_agent(
+        client,
+        user_text,
+        use_plan=use_plan,
+        use_reflect=use_reflect,
+        max_context_tokens=max_context_tokens,
+    )
 
 
 if __name__ == "__main__":
