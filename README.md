@@ -54,6 +54,7 @@ uv run mini_agent/agent.py "检索项目里关于 agent loop 的内容,并总结
 ### 第 3~5 级(后续迭代)
 
 - 第 3 级:记忆 / 规划 / 反思 / RAG(当前已实现会话内记忆、规划、最小反思、最小本地检索)
+  - 收尾笔记: [work/level3_notes.md](work/level3_notes.md)
 - 第 4 级:用框架(OpenAI Agents SDK / LangGraph)重写
 - 第 5 级:做一个你自己会真实使用的 agent
 
