@@ -9,12 +9,13 @@
 ## 项目结构
 
 - lessons/       第1级:API + 单步 tool calling
-- mini_agent/    第2~3级:agent loop + 记忆 + 规划(当前核心)
-  - agent.py     agent loop;支持 --dry-run/--plan/--max-context-tokens
+- mini_agent/    第2~3级:agent loop + 记忆 + 规划 + 反思 + RAG(当前核心)
+  - agent.py     agent loop;支持 --dry-run/--plan/--reflect/--max-context-tokens
   - tools.py     沙箱文件读写/列目录工具
   - memory.py    token 估算 + 滑动窗口压缩(会话内记忆)
   - planner.py   规划:一次 LLM 调用拆步骤,JSON object 模式
   - reflector.py 反思:识别工具失败,给下一轮追加失败分析/修正提示
+  - retriever.py RAG:无依赖关键词检索,返回路径/行号/上下文片段
 - agent_memory/  学习笔记与任务状态
 - work/          实验、笔记、临时文件
 
@@ -32,6 +33,9 @@
 - reflector.py:不做复杂状态机,只在 `--reflect` 开启时识别工具失败
   (文件/目录不存在、拒绝访问、未知工具、参数解析错误等),然后追加 user
   反思提示,要求模型分析原因、调整参数或说明限制。
+- retriever.py:当前是教学用最小 RAG,不接 embedding/向量库;`search_project`
+  扫描项目内常见文本文件,跳过 `.git`/`.venv`/`.env`/`uv.lock`,按关键词
+  命中返回证据片段。
 
 ## 外部依赖
 

@@ -5,6 +5,11 @@
 """
 from pathlib import Path
 
+try:
+    from mini_agent.retriever import search_project as _search_project
+except ImportError:
+    from retriever import search_project as _search_project
+
 # 项目根 = mini_agent 的上一级(ai-agent-study/)
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -41,6 +46,11 @@ def list_dir(path: str = ".") -> str:
     # 过滤掉虚拟环境等噪音,让 agent 看到真正有用的内容
     entries = [e for e in entries if e not in {".venv/", "__pycache__/"}]
     return "\n".join(entries) if entries else "(空目录)"
+
+
+def search_project(query: str, path: str = ".", max_results: int = 5) -> str:
+    """检索项目内文本文件,返回最相关的证据片段。"""
+    return _search_project(query=query, path=path, max_results=max_results)
 
 
 # OpenAI 风格的工具定义:模型只看 description 和 parameters 来决定怎么用
@@ -88,6 +98,22 @@ TOOL_SCHEMAS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_project",
+            "description": "在项目内文本文件中检索和问题相关的片段,返回路径、行号和短上下文。适合先找资料再决定读取哪个文件。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "要检索的关键词或短问题"},
+                    "path": {"type": "string", "description": "相对项目根的检索范围,默认项目根"},
+                    "max_results": {"type": "integer", "description": "最多返回多少条结果,默认 5"},
+                },
+                "required": ["query"],
+            },
+        },
+    },
 ]
 
 # 工具名 -> 实现函数 的分发表
@@ -95,6 +121,7 @@ TOOL_FUNCTIONS = {
     "read_file": read_file,
     "write_file": write_file,
     "list_dir": list_dir,
+    "search_project": search_project,
 }
 
 

@@ -21,8 +21,9 @@
 - 真实运行依赖 `ZHIPU_API_KEY`,缺失会直接退出。
 - `--reflect` 当前基于工具返回文本中的失败标记判断,属于教学用最小实现;
   后续若工具返回结构化 JSON(status/error/data),反思判断会更稳。
+- `search_project` 当前是关键词检索,不是语义向量检索;同义词、复杂自然语言
+  问题和跨文件综合的召回能力有限。
 
 ## 待确认
 
-- 第 3 级 RAG 的切入方式:先做本地 Markdown/代码片段检索,
-  还是直接接入向量库/embedding。
+- 第 4 级框架重写优先选 OpenAI Agents SDK 还是 LangGraph。

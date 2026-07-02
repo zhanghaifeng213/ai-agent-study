@@ -14,12 +14,16 @@
     执行前先用一次 LLM 调用拆步骤,把计划注入 system prompt 再跑 loop
   - 最小反思/失败重试:reflector.py + agent.py 的 --reflect 开关
     工具失败后追加反思提示,引导模型下一轮分析原因并修正
+  - 最小 RAG/本地检索:retriever.py + tools.py 的 search_project 工具
+    在项目文本文件中按关键词检索相关片段,返回路径/行号/上下文
 
 ## 下一步候选
 
-- 第 3 级其余:RAG
+- 第 3 级收尾:整理记忆/规划/反思/RAG 的对比笔记与演示命令
+- 第 4 级:用框架(OpenAI Agents SDK / LangGraph)重写当前手搓版
 - 可选增强:把反思从文本提示升级为更明确的失败策略/重试计数,
   避免模型对同一失败无限重试
+- 可选增强:把 RAG 从关键词检索升级为 embedding + 向量库
 
 ## 阻塞项
 

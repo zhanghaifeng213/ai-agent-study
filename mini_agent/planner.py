@@ -26,6 +26,7 @@ PLANNING_PROMPT = """你是一个任务规划器。给定用户任务和可用�
 - list_dir(path): 列出项目内某目录
 - read_file(path): 读取项目内某文件
 - write_file(path, content): 写入项目内某文件
+- search_project(query, path, max_results): 检索项目内文本片段,返回路径、行号和上下文
 
 要求:
 1. 步骤必须是有序的,每步都能映射到一次工具调用或一次思考/总结。
