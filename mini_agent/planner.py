@@ -18,8 +18,6 @@ import json
 
 from openai import OpenAI
 
-MODEL = "glm-4-flash"
-
 PLANNING_PROMPT = """你是一个任务规划器。给定用户任务和可用工具列表,把它拆成有序的执行步骤。
 
 可用工具:
@@ -38,10 +36,10 @@ PLANNING_PROMPT = """你是一个任务规划器。给定用户任务和可用�
 """
 
 
-def make_plan(client: OpenAI, task: str) -> list[str]:
+def make_plan(client: OpenAI, task: str, *, model: str) -> list[str]:
     """让模型把任务拆成有序步骤清单。返回字符串列表。"""
     resp = client.chat.completions.create(
-        model=MODEL,
+        model=model,
         messages=[
             {"role": "system", "content": PLANNING_PROMPT},
             {"role": "user", "content": f"任务:{task}"},

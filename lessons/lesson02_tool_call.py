@@ -7,14 +7,14 @@
     uv run lessons/lesson02_tool_call.py
 """
 import json
-import os
 import sys
+from pathlib import Path
 
-from dotenv import load_dotenv
-from openai import OpenAI
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-BASE_URL = "https://open.bigmodel.cn/api/paas/v4"
-MODEL = "glm-4-flash"
+from mini_agent.config import load_llm_config, make_client
 
 
 # 工具的"使用说明书",用 JSON Schema 描述。模型只看 description 和 parameters 来决定怎么用。
@@ -48,16 +48,9 @@ def run_tool(name: str, arguments: dict) -> str:
     return f"未知工具: {name}"
 
 
-def make_client() -> OpenAI:
-    load_dotenv()
-    key = os.environ.get("ZHIPU_API_KEY", "").strip()
-    if not key:
-        sys.exit("未找到 ZHIPU_API_KEY:请先把 .env.example 复制为 .env 并填入你的 key。")
-    return OpenAI(base_url=BASE_URL, api_key=key)
-
-
 def main() -> None:
-    client = make_client()
+    config = load_llm_config()
+    client = make_client(config)
 
     messages = [
         {"role": "system", "content": "你是天气助手。需要天气信息时请调用 get_weather 工具,拿到结果后用自然语言回答用户。"},
@@ -65,7 +58,7 @@ def main() -> None:
     ]
 
     # 第 1 步:带上工具定义发请求,让模型决定"要不要调用工具、调用哪个、参数是什么"
-    response = client.chat.completions.create(model=MODEL, messages=messages, tools=tools)
+    response = client.chat.completions.create(model=config.model, messages=messages, tools=tools)
     msg = response.choices[0].message
     messages.append(msg)  # 把 assistant 这条(可能含 tool_calls)追加进上下文
 
@@ -89,7 +82,7 @@ def main() -> None:
         })
 
     # 第 3 步:把工具结果交还给模型,让它用自然语言收尾
-    final = client.chat.completions.create(model=MODEL, messages=messages, tools=tools)
+    final = client.chat.completions.create(model=config.model, messages=messages, tools=tools)
     print("\n=== 模型最终回复 ===")
     print(final.choices[0].message.content)
 

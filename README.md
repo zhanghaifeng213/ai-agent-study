@@ -6,16 +6,19 @@
 ## 技术栈
 
 - Python 3.12+(uv 管理)
-- `openai` SDK(指向智谱 GLM 官方 OpenAI 兼容端点)
+- `openai` SDK(连接 OpenAI 兼容模型端点)
 - `python-dotenv`(读取本地 `.env`)
 
-## 准备:配置 API Key
+## 准备:配置模型服务
 
-1. 去开放平台申请 Key:https://open.bigmodel.cn/
-2. 复制 `.env.example` 为 `.env`,填入你的 Key:
+1. 准备一个兼容 OpenAI Chat Completions 的模型服务。
+2. 复制 `.env.example` 为 `.env`,填入 API key、端点和模型名:
    ```
    cp .env.example .env
-   # 然后编辑 .env,把 ZHIPU_API_KEY 填上
+   # 然后编辑 .env:
+   # API_KEY=...
+   # BASE_URL=...
+   # MODEL=...
    ```
 
 ## 目录结构

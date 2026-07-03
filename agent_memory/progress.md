@@ -9,6 +9,8 @@
 - 第 1 级:lesson01/lesson02 跑通 API + 单步 tool calling
 - 第 2 级:mini_agent/agent.py 最小 agent loop(自主连续调工具)
 - 第 3 级(部分):
+  - 通用模型配置:mini_agent/config.py 从环境变量读取 API_KEY/BASE_URL/MODEL,
+    lessons 与 mini_agent 不再写死具体供应商端点或模型名
   - 会话内记忆/上下文管理(memory.py + --max-context-tokens)
   - 规划(plan→execute):planner.py + agent.py 的 --plan 开关
     执行前先用一次 LLM 调用拆步骤,把计划注入 system prompt 再跑 loop

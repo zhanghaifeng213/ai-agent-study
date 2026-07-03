@@ -7,28 +7,19 @@
     uv run lessons/lesson01_hello_chat.py
     uv run lessons/lesson01_hello_chat.py "用一句话说说你都能做什么"
 """
-import os
 import sys
+from pathlib import Path
 
-from dotenv import load_dotenv
-from openai import OpenAI
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-# 智谱 GLM 官方 OpenAI 兼容端点(注意:不带 /coding)
-BASE_URL = "https://open.bigmodel.cn/api/paas/v4"
-# 起步模型:免费额度大、支持 function calling;若不可用换成平台当前 GLM 模型
-MODEL = "glm-4-flash"
-
-
-def make_client() -> OpenAI:
-    load_dotenv()  # 从项目根的 .env 读取 ZHIPU_API_KEY
-    key = os.environ.get("ZHIPU_API_KEY", "").strip()
-    if not key:
-        sys.exit("未找到 ZHIPU_API_KEY:请先把 .env.example 复制为 .env 并填入你的 key。")
-    return OpenAI(base_url=BASE_URL, api_key=key)
+from mini_agent.config import load_llm_config, make_client
 
 
 def main() -> None:
-    client = make_client()
+    config = load_llm_config()
+    client = make_client(config)
 
     # messages 是整个对话的上下文,按角色累积:
     #   system    设定模型身份/行为(整段对话固定)
@@ -46,7 +37,7 @@ def main() -> None:
 
     # 最核心的一行:把 messages 发给模型,拿回补全结果
     response = client.chat.completions.create(
-        model=MODEL,
+        model=config.model,
         messages=messages,
     )
 

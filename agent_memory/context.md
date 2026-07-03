@@ -3,7 +3,7 @@
 ## 技术栈
 
 - Python 3.12(uv 管理虚拟环境与依赖)
-- openai SDK 2.42.0(指向智谱 GLM 官方 OpenAI 兼容端点)
+- openai SDK 2.42.0(连接 OpenAI 兼容模型端点)
 - python-dotenv(读取本地 .env)
 
 ## 项目结构
@@ -11,6 +11,7 @@
 - lessons/       第1级:API + 单步 tool calling
 - mini_agent/    第2~3级:agent loop + 记忆 + 规划 + 反思 + RAG(当前核心)
   - agent.py     agent loop;支持 --dry-run/--plan/--reflect/--max-context-tokens
+  - config.py    通用模型配置;从环境变量读取 API_KEY/BASE_URL/MODEL
   - tools.py     沙箱文件读写/列目录工具
   - memory.py    token 估算 + 滑动窗口压缩(会话内记忆)
   - planner.py   规划:一次 LLM 调用拆步骤,JSON object 模式
@@ -21,10 +22,9 @@
 
 ## 关键约定
 
-- base_url: https://open.bigmodel.cn/api/paas/v4(不带 /coding)
-- 默认模型: glm-4-flash
 - 默认执行方式: `uv run`
-- API key 从 `.env` 读取 `ZHIPU_API_KEY`,不提交真实 key
+- 模型服务配置从 `.env` 读取 `API_KEY`、`BASE_URL`、`MODEL`;
+  不提交真实 key,不在代码中绑定具体供应商或模型。
 - memory.py:保留 system 全部 + 最近 keep_recent 个原子单元
   (assistant(tool_calls)+其 tool 结果不可拆分),超预算丢弃旧消息;
   丢失 user 起点时补占位 user 保证结构合法。
@@ -39,7 +39,7 @@
 
 ## 外部依赖
 
-- 智谱 GLM API key(用户自申,放 `.env`)
+- OpenAI 兼容模型服务的 API key、base_url 与 model(用户自配,放 `.env`)
 
 ## 长期目标(用户)
 

@@ -17,26 +17,24 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
 from typing import Any
 
-from dotenv import load_dotenv
 from openai import OpenAI
 
 try:
+    from mini_agent.config import load_llm_config, make_client
     from mini_agent.memory import compress_messages, total_tokens
     from mini_agent.planner import make_plan, plan_to_text
     from mini_agent.reflector import build_reflection_prompt, is_tool_failure
     from mini_agent.tools import TOOL_FUNCTIONS, TOOL_SCHEMAS, execute_tool
 except ImportError:
+    from config import load_llm_config, make_client
     from memory import compress_messages, total_tokens
     from planner import make_plan, plan_to_text
     from reflector import build_reflection_prompt, is_tool_failure
     from tools import TOOL_FUNCTIONS, TOOL_SCHEMAS, execute_tool
 
-BASE_URL = "https://open.bigmodel.cn/api/paas/v4"
-MODEL = "glm-4-flash"
 SYSTEM_PROMPT = (
     "你是一个执行型助手。你可以使用提供的工具读取、列出或写入项目文件。\n"
     "遇到需要真实文件信息的问题,优先调用工具获取证据,不要臆测。\n"
@@ -45,14 +43,6 @@ SYSTEM_PROMPT = (
 MAX_TURNS = 8
 # 单次会话允许的最大上下文 token 预算(近似),超过则触发滑动窗口压缩。
 DEFAULT_MAX_CONTEXT_TOKENS = 3000
-
-
-def make_client() -> OpenAI:
-    load_dotenv()
-    key = os.environ.get("ZHIPU_API_KEY", "").strip()
-    if not key:
-        sys.exit("未找到 ZHIPU_API_KEY:请先把 .env.example 复制为 .env 并填入你的 key。")
-    return OpenAI(base_url=BASE_URL, api_key=key)
 
 
 def ensure_messages(user_text: str) -> list[dict[str, Any]]:
@@ -69,6 +59,7 @@ def run_agent(
     dry_run: bool = False,
     use_plan: bool = False,
     use_reflect: bool = False,
+    model: str = "",
     max_context_tokens: int = DEFAULT_MAX_CONTEXT_TOKENS,
 ) -> None:
     """执行一次最小 agent loop。
@@ -77,10 +68,13 @@ def run_agent(
     执行前先用一次模型调用拆步骤,把计划注入 system prompt 再跑 loop。
     --use-reflect 开启最小反思:工具失败后追加反思提示,引导模型修正重试。
     """
+    if not dry_run and not model:
+        raise ValueError("model 不能为空;请通过 MODEL 环境变量配置模型名。")
+
     system_content = SYSTEM_PROMPT
     if use_plan:
         print("=== 规划阶段:拆解任务 ===")
-        steps = make_plan(client, user_text)
+        steps = make_plan(client, user_text, model=model)
         for i, step in enumerate(steps, 1):
             print(f"  {i}. {step}")
         system_content = SYSTEM_PROMPT + plan_to_text(steps)
@@ -106,7 +100,7 @@ def run_agent(
             )
 
         response = client.chat.completions.create(
-            model=MODEL,
+            model=model,
             messages=messages,
             tools=TOOL_SCHEMAS,
         )
@@ -200,12 +194,14 @@ def main() -> None:
         run_agent(client=None, user_text=user_text, dry_run=True, use_reflect=use_reflect)
         return
 
-    client = make_client()
+    config = load_llm_config()
+    client = make_client(config)
     run_agent(
         client,
         user_text,
         use_plan=use_plan,
         use_reflect=use_reflect,
+        model=config.model,
         max_context_tokens=max_context_tokens,
     )
 
