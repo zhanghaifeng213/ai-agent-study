@@ -18,6 +18,11 @@ env/
 # uv
 # (保留 uv.lock,它是可复现构建的关键)
 
+# Node / 前端构建产物
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
 # IDE / 系统
 .vscode/
 .idea/
@@ -27,3 +32,8 @@ Thumbs.db
 # 工作产物
 work/output/
 *.log
+
+# 上传模型与生成索引
+data/uploads/models/
+data/metadata/models/
+data/rag/model_chunks.json

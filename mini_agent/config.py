@@ -2,10 +2,10 @@
 
 运行时从 .env / 环境变量读取:
 - API_KEY: 模型服务 API key
-- BASE_URL: OpenAI 兼容端点,如 https://api.openai.com/v1
+- BASE_URL: OpenAI 兼容端点，如 https://api.openai.com/v1
 - MODEL: 模型名称
 
-这里不绑定具体供应商,只要求服务兼容 OpenAI Chat Completions 接口。
+这里不绑定具体供应商，只要求服务兼容 OpenAI Chat Completions 接口。
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def load_llm_config() -> LLMConfig:
         sys.exit(
             "缺少模型配置: "
             + ", ".join(missing)
-            + "。请复制 .env.example 为 .env,并填入 API_KEY / BASE_URL / MODEL。"
+            + "。请复制 .env.example 为 .env，并填入 API_KEY / BASE_URL / MODEL。"
         )
 
     return LLMConfig(api_key=api_key, base_url=base_url, model=model)
